@@ -5,7 +5,8 @@ from pathlib import Path
 import requests
 
 NEWS_URL = "https://site.api.espn.com/apis/site/v2/sports/football/nfl/news"
-RAW_DIR = Path("data/raw")
+BASE_DIR = Path(__file__).parent
+RAW_DIR = BASE_DIR / "data" / "raw"
 
 
 def fetch_news() -> dict:

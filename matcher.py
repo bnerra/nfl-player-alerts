@@ -1,23 +1,51 @@
 import json
+import sys
 from pathlib import Path
 
 from models import parse_articles
+from store import connect, get_sent_version, mark_sent
 
+BASE_DIR = Path(__file__).parent
 RAW_DIR = Path("data/raw")
 MAX_TAGGED_PLAYERS = 5
 
 
 def main() -> None:
+    seeding = "--seed" in sys.argv
+    db = connect()
+
     newest_file = max(RAW_DIR.glob("espn-news-*.json"))
     articles = parse_articles(newest_file.read_text(encoding="utf-8"))
-    users = json.loads(Path("players.json").read_text(encoding="utf-8"))
+    users = json.loads((BASE_DIR / "players.json").read_text(encoding="utf-8"))
 
     for user, players in users.items():
         for article in articles:
             names = [p["name"] for p in players if p["id"] in article.athlete_ids]
-            if names:
-                kind = "ROUNDUP" if len(article.athlete_ids) > MAX_TAGGED_PLAYERS else "ALERT"
-                print(f"[{user}] | {kind} | {', '.join(names)} | {article.headline}")
+            if not names:
+                continue
+
+            if len(article.athlete_ids) > MAX_TAGGED_PLAYERS:
+                kind = "ROUNDUP"
+            else:
+                published = article.published.isoformat()
+                sent_version = get_sent_version(db, user, article.id)
+
+                if sent_version == published:
+                    continue
+
+                if seeding:
+                    kind = "SEEDED"
+                elif sent_version is None:
+                    kind = "ALERT"
+                else:
+                    kind = "UPDATED"
+
+                mark_sent(db, user, article.id, published)
+
+            print(f"[{user}] | {kind} | {', '.join(names)} | {article.headline}")
+
+    db.close()
+            
 
 
 if __name__ == "__main__":

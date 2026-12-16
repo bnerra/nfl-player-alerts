@@ -1,34 +1,24 @@
-import sqlite3
+import os
 from pathlib import Path
 
-DB_PATH = Path(__file__).parent / "data" / "alerts.db"
+import boto3
+from dotenv import load_dotenv
+
+load_dotenv(Path(__file__).parent / ".env")
 
 
-def connect() -> sqlite3.Connection:
-    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
-    db = sqlite3.connect(DB_PATH)
-    db.execute("""
-        CREATE TABLE IF NOT EXISTS sent_alerts (
-            user       TEXT NOT NULL,
-            article_id INTEGER NOT NULL,
-            published  TEXT NOT NULL,
-            PRIMARY KEY (user, article_id)
-        )
-    """)
-    return db
+
+def connect():
+    return boto3.resource("dynamodb").Table(os.environ["TABLE_NAME"])
 
 
-def get_sent_version(db: sqlite3.Connection, user: str, article_id: int) -> None:
-    row = db.execute(
-        "SELECT published FROM sent_alerts WHERE user = ? AND article_id = ?",
-        (user, article_id),
-    ).fetchone()
-    return row[0] if row else None
+def get_sent_version(table, user: str, article_id: int) -> str | None:
+    response = table.get_item(Key={"user": user, "article_id": article_id})
+    item = response.get("Item")
+    return item["published"] if item else None
 
 
-def mark_sent(db: sqlite3.Connection, user: str, article_id: int, published: str) -> None:
-    db.execute(
-        "INSERT OR REPLACE INTO sent_alerts (user, article_id, published) VALUES (?, ?, ?)",
-        (user, article_id, published),
+def mark_sent(table, user: str, article_id: int, published: str) -> None:
+    table.put_item(
+        Item={"user": user, "article_id": article_id, "published": published}
     )
-    db.commit()

@@ -49,8 +49,6 @@ def process_news(news: dict, seeding: bool) -> None:
 
             print(f"[{user}] | {kind} | {', '.join(names)} | {article.headline}")
 
-    db.close()
-
 
 def main() -> None:
     newest_file = max(RAW_DIR.glob("espn-news-*.json"))

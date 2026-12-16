@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from pydantic import BaseModel, Field, ValidationError, model_validator
+from pydantic import AliasPath, BaseModel, Field, ValidationError, model_validator
 
 
 class Category(BaseModel):
@@ -18,6 +18,7 @@ class Article(BaseModel):
     id: int
     headline: str
     published: datetime
+    url: str | None = Field(default=None, validation_alias=AliasPath("links", "web", "href"))
     categories: list[Category] = []
 
     @property
@@ -33,8 +34,8 @@ class NewsFeed(BaseModel):
     articles: list[dict]
 
 
-def parse_articles(raw_json: str) -> list[Article]:
-    feed = NewsFeed.model_validate_json(raw_json)
+def parse_articles(news: dict) -> list[Article]:
+    feed = NewsFeed.model_validate(news)
     articles = []
 
     for raw in feed.articles:

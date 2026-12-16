@@ -2,7 +2,10 @@ import json
 import sys
 from pathlib import Path
 
+import requests
+
 from models import parse_articles
+from notifier import send_alert
 from store import connect, get_sent_version, mark_sent
 
 BASE_DIR = Path(__file__).parent
@@ -10,12 +13,9 @@ RAW_DIR = Path("data/raw")
 MAX_TAGGED_PLAYERS = 5
 
 
-def main() -> None:
-    seeding = "--seed" in sys.argv
+def process_news(news: dict, seeding: bool) -> None:
     db = connect()
-
-    newest_file = max(RAW_DIR.glob("espn-news-*.json"))
-    articles = parse_articles(newest_file.read_text(encoding="utf-8"))
+    articles = parse_articles(news)
     users = json.loads((BASE_DIR / "players.json").read_text(encoding="utf-8"))
 
     for user, players in users.items():
@@ -37,6 +37,11 @@ def main() -> None:
                     kind = "SEEDED"
                 elif sent_version is None:
                     kind = "ALERT"
+                    try:
+                        send_alert(user, names, article.headline, article.url)
+                    except requests.RequestException as error:
+                        print(f"[{user}] | FAILED | {article.headline} | {error}")
+                        continue
                 else:
                     kind = "UPDATED"
 
@@ -45,6 +50,12 @@ def main() -> None:
             print(f"[{user}] | {kind} | {', '.join(names)} | {article.headline}")
 
     db.close()
+
+
+def main() -> None:
+    newest_file = max(RAW_DIR.glob("espn-news-*.json"))
+    news = json.loads(newest_file.read_text(encoding="utf-8"))
+    process_news(news, seeding="--seed" in sys.argv)
             
 
 

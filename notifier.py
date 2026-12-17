@@ -1,14 +1,23 @@
 import os
+from functools import cache
 from pathlib import Path
 
+import boto3
 import requests
 from dotenv import load_dotenv
 
 load_dotenv(Path(__file__).parent / ".env")
 
 
+@cache
+def get_webhook_url(user: str) -> str:
+    name = f"{os.environ['PARAM_PREFIX']}/discord-webhook-{user}"
+    response = boto3.client("ssm").get_parameter(Name=name, WithDecryption=True)
+    return response["Parameter"]["Value"]
+
+
 def send_alert(user: str, names: list[str], headline: str, url: str | None) -> None:
-    webhook_url = os.environ[f"DISCORD_WEBHOOK_{user.upper()}"]
+    webhook_url = get_webhook_url(user)
 
     lines = [f"**{', '.join(names)}**", headline]
     if url:

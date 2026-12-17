@@ -6,17 +6,18 @@ from dotenv import load_dotenv
 
 load_dotenv(Path(__file__).parent / ".env")
 
-NTFY_URL = "https://ntfy.sh/"
-
 
 def send_alert(user: str, names: list[str], headline: str, url: str | None) -> None:
-    payload = {
-        "topic": os.environ[f"NTFY_TOPIC_{user.upper()}"],
-        "title": ", ".join(names),
-        "message": headline
-    }
-    if url:
-        payload["click"] = url
+    webhook_url = os.environ[f"DISCORD_WEBHOOK_{user.upper()}"]
 
-    response = requests.post(NTFY_URL, json=payload, timeout=10)
+    lines = [f"**{', '.join(names)}**", headline]
+    if url:
+        lines.append(url)
+
+    payload = {
+        "content": "\n".join(lines),
+        "allowed_mentions": {"parse": []},
+    }
+
+    response = requests.post(webhook_url, json=payload, timeout=10)
     response.raise_for_status()

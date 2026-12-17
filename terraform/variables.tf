@@ -20,3 +20,14 @@ variable "environment" {
     error_message = "environment must be either \"dev\" or \"prod\"."
   }
 }
+
+variable "schedule" {
+  description = "How often to check for news"
+  type        = string
+  default     = "rate(30 minutes)"
+}
+
+variable "alert_email" {
+  description = "Email address that receives alarm notifications"
+  type        = string
+}

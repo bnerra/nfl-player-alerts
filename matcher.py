@@ -17,6 +17,7 @@ def process_news(news: dict, seeding: bool) -> None:
     db = connect()
     articles = parse_articles(news)
     users = json.loads((BASE_DIR / "players.json").read_text(encoding="utf-8"))
+    failures = 0
 
     for user, players in users.items():
         for article in articles:
@@ -42,6 +43,7 @@ def process_news(news: dict, seeding: bool) -> None:
                     except requests.RequestException as error:
                         status = error.response.status_code if error.response is not None else "no response"
                         print(f"[{user}] | FAILED | {article.headline} | {type(error).__name__} ({status})")
+                        failures += 1
                         continue
                 else:
                     kind = "UPDATED"
@@ -49,6 +51,9 @@ def process_news(news: dict, seeding: bool) -> None:
                 mark_sent(db, user, article.id, published)
 
             print(f"[{user}] | {kind} | {', '.join(names)} | {article.headline}")
+
+    if failures:
+        raise RuntimeError(f"{failures} alert(s) failed to send")
 
 
 def main() -> None:

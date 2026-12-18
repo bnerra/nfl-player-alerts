@@ -22,3 +22,11 @@ jobs:
           claims = json.loads(base64.urlsafe_b64decode(payload))
           print(json.dumps({k: claims.get(k) for k in ['sub', 'aud', 'ref', 'repository', 'event_name']}, indent=2))
           "
+      - name: Assume the deploy role
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: us-east-2
+
+      - name: Who am I?
+        run: aws sts get-caller-identity

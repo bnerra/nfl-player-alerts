@@ -13,7 +13,7 @@ RAW_DIR = Path("data/raw")
 MAX_TAGGED_PLAYERS = 5
 
 
-def process_news(news: dict, seeding: bool) -> None:
+def process_news(news: dict, seeding: bool) -> int:
     db = connect()
     articles = parse_articles(news)
     users = json.loads((BASE_DIR / "players.json").read_text(encoding="utf-8"))
@@ -52,8 +52,7 @@ def process_news(news: dict, seeding: bool) -> None:
 
             print(f"[{user}] | {kind} | {', '.join(names)} | {article.headline}")
 
-    if failures:
-        raise RuntimeError(f"{failures} alert(s) failed to send")
+    return failures
 
 
 def main() -> None:

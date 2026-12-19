@@ -8,6 +8,7 @@ BUILD_DIR = BASE_DIR / "build"
 PACKAGE_DIR = BUILD_DIR / "package"
 APP_FILES = [
     "app.py",
+    "injuries.py",
     "matcher.py",
     "models.py",
     "notifier.py",

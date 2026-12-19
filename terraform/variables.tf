@@ -24,7 +24,7 @@ variable "environment" {
 variable "schedule" {
   description = "How often to check for news"
   type        = string
-  default     = "rate(30 minutes)"
+  default     = "rate(12 minutes)"
 }
 
 variable "alert_email" {

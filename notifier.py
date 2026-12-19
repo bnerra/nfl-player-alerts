@@ -1,4 +1,5 @@
 import os
+from datetime import datetime
 from functools import cache
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -30,12 +31,13 @@ def send_message(user: str, lines: list[str]) -> None:
 
 
 
-def send_alert(user: str, names: list[str], headline: str, url: str | None) -> None:
+def send_alert(user: str, names: list[str], headline: str, url: str | None, published: datetime) -> None:
     webhook_url = get_webhook_url(user)
 
-    lines = [f"**{', '.join(names)}**", headline]
+    lines = [f"📰 **{', '.join(names)}**", headline]
     if url:
         lines.append(url)
+        lines.append(f"ESPN, published {published.astimezone(CENTRAL):%a %I:%M %p} CT")
     send_message(user, lines)
 
     payload = {

@@ -26,6 +26,22 @@ Problems I ran into while building this, what caused them, and what I'd do diffe
 
 **Article IDs get reused.** ESPN keeps rewriting some articles under an old ID with a new `published` date. Storing `published` alongside the ID lets the app tell "new" from "updated."
 
+**Injury status is a state, not an event.** News is sent once per article. Injury designations are always present, so what matters is when they change. The same "what did I last send?" pattern works, keyed by player instead of article.
+
+**Cleared players don't disappear.** Coming off the report shows up as status `A` (Active) with a note, not as the player vanishing. Entries age out after a few weeks, so a missing player means "nothing new," not "cleared." Ignoring drop-offs and leaving stored state alone also means a player who briefly blinks out of the feed and returns doesn't trigger a false alert.
+
+**Compare the update time, not the text.** A note's `date` is the source's own "this changed" signal. Comparing text would alert on typo fixes and rewording.
+
+**IDs can hide in URLs.** The injury feed has no athlete ID field; the ID only appears in each player's links. A regex on `/id/(\d+)/` pulls it out reliably, which I confirmed across all 800 entries.
+
+**Check a second source adds something before integrating it.** RotoWire's RSS looked like a faster, cleaner source. Comparing saved files showed ESPN's injury entry IDs are RotoWire's item numbers, with the same blurbs and timestamps. Adding RotoWire would have meant RSS parsing, an ID map, a dedupe table and a second schedule for data I already had.
+
+**Free player-ID maps are incomplete.** Sleeper's player list has `espn_id`, `rotowire_id` and `yahoo_id` fields, but `espn_id` was empty for many active players. Name matching needs normalizing suffixes (`Sr.`), periods (`A.J.`) and apostrophes, and still needs a human check for shared names.
+
+**Decide on a source of truth.** ESPN and Yahoo both relay teams' official injury reports and can differ briefly. The app reports what ESPN said and when, and the timestamp on each alert makes that visible.
+
+**Label test data.** Testing the STATUS path with an edited copy of the feed produced a realistic-looking `Q → O` message for a player who was still `Q`. Fake data should be obvious in anything shown to someone else.
+
 ## Delivery
 
 **Mark after send, not before.** Marking first means a crash loses the alert silently. Sending first means a crash might send it twice. At-least-once delivery is the better failure, and it's how SQS standard queues behave too.
@@ -34,9 +50,17 @@ Problems I ran into while building this, what caused them, and what I'd do diffe
 
 **Secrets can leak through error messages.** A Discord webhook's token is part of its URL, and `requests` includes the URL in exception messages. The original `FAILED` log line would have written the token into CloudWatch. It now logs only the exception type and status code.
 
+**One failing source shouldn't block another.** Raising as soon as news had a failed send would have skipped injuries for that run. Each part now returns a failure count, and the run raises once at the end.
+
+**Timestamps make delay measurable.** An injury note updated at 4:39 PM arrived at 5:08 PM, which matched the old 30-minute schedule. With the source time on every alert, I can tell polling delay from slow relaying.
+
 **The phone side matters.** ntfy delivered messages to the app but never to the iPhone lock screen. Switching to Discord fixed it. Discord also holds back phone notifications while the desktop app is active, so test with it closed.
 
 ## Lambda and packaging
+
+**Windows has no time zone database.** `ZoneInfo("America/Chicago")` needs the `tzdata` package on Windows.
+
+**An empty file reads as bad JSON.** `JSONDecodeError: Expecting value: line 1 column 1` meant a cache file existed but was empty, so the script skipped the download and failed reading it.
 
 **Compiled packages are tied to an OS.** `pydantic_core` ships a `.pyd` file built for `cp313-win_amd64`. A zip built on Windows would crash on Lambda's Linux at import. `build.py` asks pip for `manylinux2014_x86_64` wheels instead, and CI builds on Linux anyway.
 

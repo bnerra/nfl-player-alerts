@@ -39,7 +39,7 @@ def process_news(news: dict, seeding: bool) -> int:
                 elif sent_version is None:
                     kind = "ALERT"
                     try:
-                        send_alert(user, names, article.headline, article.url)
+                        send_alert(user, names, article.headline, article.url, article.published)
                     except requests.RequestException as error:
                         status = error.response.status_code if error.response is not None else "no response"
                         print(f"[{user}] | FAILED | {article.headline} | {type(error).__name__} ({status})")

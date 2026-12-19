@@ -18,9 +18,12 @@ resource "aws_iam_role" "app" {
 
 data "aws_iam_policy_document" "app" {
   statement {
-    sid       = "RememberSentAlerts"
-    actions   = ["dynamodb:GetItem", "dynamodb:PutItem"]
-    resources = [aws_dynamodb_table.sent_alerts.arn]
+    sid     = "RememberSentAlerts"
+    actions = ["dynamodb:GetItem", "dynamodb:PutItem"]
+    resources = [
+      aws_dynamodb_table.sent_alerts.arn,
+      aws_dynamodb_table.injury_state.arn,
+    ]
   }
 
   statement {

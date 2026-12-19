@@ -16,8 +16,9 @@ resource "aws_lambda_function" "app" {
 
   environment {
     variables = {
-      TABLE_NAME   = aws_dynamodb_table.sent_alerts.name
-      PARAM_PREFIX = "/${var.project_name}/${var.environment}"
+      TABLE_NAME        = aws_dynamodb_table.sent_alerts.name
+      PARAM_PREFIX      = "/${var.project_name}/${var.environment}"
+      INJURY_TABLE_NAME = aws_dynamodb_table.injury_state.name
     }
   }
 

@@ -1,3 +1,4 @@
+import re
 from datetime import datetime
 
 from pydantic import AliasPath, BaseModel, Field, ValidationError, model_validator
@@ -48,3 +49,68 @@ def parse_articles(news: dict) -> list[Article]:
         raise ValueError("Every article failed. Did ESPN change its format?")
 
     return articles
+
+ATHLETE_ID_PATTERN = re.compile(r"/id/(\d+)/")
+
+
+class Link(BaseModel):
+    href: str
+
+
+class InjuredAthlete(BaseModel):
+    displayName: str
+    links: list[Link]
+
+
+class InjuryType(BaseModel):
+    abbreviation: str
+
+
+class InjuryDetails(BaseModel):
+    type: str | None = None
+    returnDate: str | None = None
+
+
+class Injury(BaseModel):
+    status: str
+    date: datetime
+    shortComment: str = ""
+    athlete: InjuredAthlete
+    type: InjuryType
+    details: InjuryDetails | None = None
+
+    @property
+    def athlete_id(self) -> int | None:
+        for link in self.athlete.links:
+            match = ATHLETE_ID_PATTERN.search(link.href)
+            if match:
+                return int(match.group(1))
+        return None
+
+
+class TeamInjuries(BaseModel):
+    injuries: list[dict]
+
+
+class InjuryFeed(BaseModel):
+    injuries: list[TeamInjuries]
+
+
+def parse_injuries(feed: dict) -> dict[int, Injury]:
+    teams = InjuryFeed.model_validate(feed)
+    by_athlete = {}
+
+    for team in teams.injuries:
+        for raw in team.injuries:
+            try:
+                injury = Injury.model_validate(raw)
+            except ValidationError as error:
+                print(f"SKIPPED injury {raw.get('id')}: {error}")
+                continue
+            if injury.athlete_id is not None:
+                by_athlete[injury.athlete_id] = injury
+
+    if not by_athlete:
+        raise ValueError("No injuries parsed. Did ESPN change its format?")
+
+    return by_athlete

@@ -5,6 +5,7 @@ from pathlib import Path
 import requests
 
 NEWS_URL = "https://site.api.espn.com/apis/site/v2/sports/football/nfl/news"
+INJURIES_URL = "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries"
 BASE_DIR = Path(__file__).parent
 RAW_DIR = BASE_DIR / "data" / "raw"
 
@@ -14,9 +15,16 @@ def fetch_news() -> dict:
     response.raise_for_status()
     return response.json()
 
-def save_raw(data: dict) -> Path:
+
+def fetch_injuries() -> dict:
+    response = requests.get(INJURIES_URL, timeout=15)
+    response.raise_for_status()
+    return response.json()
+
+
+def save_raw(data: dict, name: str = "espn-news") -> Path:
     timestamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H-%%M-%SZ")
-    path = RAW_DIR / f"espn-news-{timestamp}.json"
+    path = RAW_DIR / f"{name}-{timestamp}.json"
 
     RAW_DIR.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(data, indent=2), encoding="utf-8")

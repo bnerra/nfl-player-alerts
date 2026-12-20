@@ -42,3 +42,7 @@ def save_injury_state(table, user: str, athlete_id: int, status: str, note_date:
             "note_date": note_date,
         }
     )
+
+
+def connect_follows():
+    return boto3.resource("dynamodb").Table(os.environ["FOLLOWS_TABLE_NAME"])

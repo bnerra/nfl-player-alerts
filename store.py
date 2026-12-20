@@ -46,3 +46,25 @@ def save_injury_state(table, user: str, athlete_id: int, status: str, note_date:
 
 def connect_follows():
     return boto3.resource("dynamodb").Table(os.environ["FOLLOWS_TABLE_NAME"])
+
+
+
+def load_players() -> dict[str, list[dict]]:
+    table = connect_follows()
+    users: dict[str, list[dict]] = {}
+    scan_args = {}
+
+    while True:
+        response = table.scan(**scan_args)
+        for item in response["Items"]:
+            users.setdefault(item["user"], []).append(
+                {"id": int(item["athlete_id"]), "name": item.get("name", "Unknown")}
+            )
+        if "LastEvaluatedKey" not in response:
+            break
+        scan_args["ExclusiveStartKey"] = response["LastEvaluatedKey"]
+
+    if not users:
+        raise RuntimeError("No followed players found. Is the follows table empty?")
+
+    return users

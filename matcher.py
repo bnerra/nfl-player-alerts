@@ -6,7 +6,7 @@ import requests
 
 from models import parse_articles
 from notifier import send_alert
-from store import connect, get_sent_version, mark_sent
+from store import connect, get_sent_version, load_players, mark_sent
 
 BASE_DIR = Path(__file__).parent
 RAW_DIR = Path("data/raw")
@@ -16,7 +16,7 @@ MAX_TAGGED_PLAYERS = 5
 def process_news(news: dict, seeding: bool) -> int:
     db = connect()
     articles = parse_articles(news)
-    users = json.loads((BASE_DIR / "players.json").read_text(encoding="utf-8"))
+    users = load_players()
     failures = 0
 
     for user, players in users.items():

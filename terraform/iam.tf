@@ -37,6 +37,12 @@ data "aws_iam_policy_document" "app" {
     actions   = ["ssm:GetParameter"]
     resources = ["arn:aws:ssm:${var.aws_region}:${data.aws_caller_identity.current.account_id}:parameter/${var.project_name}/${var.environment}/discord-webhook-*"]
   }
+
+  statement {
+    sid       = "ReadFollows"
+    actions   = ["dynamodb:Scan"]
+    resources = [aws_dynamodb_table.follows.arn]
+  }
 }
 
 resource "aws_iam_role_policy" "app" {

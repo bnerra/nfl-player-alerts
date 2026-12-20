@@ -5,14 +5,14 @@ import requests
 
 from models import Injury
 from notifier import send_injury_alert
-from store import connect_injuries, get_injury_state, save_injury_state
+from store import connect_injuries, get_injury_state, load_players, save_injury_state
 
 BASE_DIR = Path(__file__).parent
 
 
 def process_injuries(injuries: dict[int, Injury], seeding: bool) -> int:
     table = connect_injuries()
-    users = json.loads((BASE_DIR / "players.json").read_text(encoding="utf-8"))
+    users = load_players()
     failures = 0
 
     for user, players in users.items():

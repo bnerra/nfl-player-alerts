@@ -14,7 +14,6 @@ APP_FILES = [
     "notifier.py",
     "poller.py",
     "store.py",
-    "players.json",
 ]
 
 
